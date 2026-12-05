@@ -57,20 +57,45 @@ fi
 
 branch="$(git -C "$config_dir" symbolic-ref --quiet --short HEAD || true)"
 if [[ -z "$branch" ]]; then
-  printf 'Your Neovim config is on a detached Git commit; switch to a branch first.\n' >&2
-  exit 1
+  # Earlier Homebrew installs cloned a release tag onto a detached HEAD. If
+  # origin/main is a clean fast-forward from here, attach main and carry on.
+  if git -C "$config_dir" remote get-url origin >/dev/null 2>&1; then
+    git -C "$config_dir" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+    printf 'Fetching origin and updating from release tag to main…\n'
+    git -C "$config_dir" fetch --quiet origin main
+    if git -C "$config_dir" merge-base --is-ancestor HEAD FETCH_HEAD 2>/dev/null; then
+      git -C "$config_dir" checkout --quiet -B main
+      git -C "$config_dir" config branch.main.remote origin
+      git -C "$config_dir" config branch.main.merge refs/heads/main
+      git -C "$config_dir" merge --ff-only FETCH_HEAD
+      branch="main"
+    else
+      printf 'Your Neovim config is on a detached Git commit; switch to a branch first.\n' >&2
+      exit 1
+    fi
+  else
+    printf 'Your Neovim config is on a detached Git commit; switch to a branch first.\n' >&2
+    exit 1
+  fi
+else
+  remote="$(git -C "$config_dir" config --get "branch.$branch.remote" || true)"
+  merge_ref="$(git -C "$config_dir" config --get "branch.$branch.merge" || true)"
+  if [[ -z "$remote" || -z "$merge_ref" ]]; then
+    upstream="$(git -C "$config_dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+    if [[ -z "$upstream" ]]; then
+      printf 'Branch %s does not track a remote branch. Set an upstream before updating.\n' "$branch" >&2
+      exit 1
+    fi
+    remote="${upstream%%/*}"
+    target_branch="${upstream#*/}"
+  else
+    target_branch="${merge_ref#refs/heads/}"
+  fi
+  printf 'Fetching %s and updating %s…\n' "$remote" "$branch"
+  git -C "$config_dir" config "remote.$remote.fetch" "+refs/heads/*:refs/remotes/$remote/*"
+  git -C "$config_dir" fetch --quiet "$remote" "$target_branch"
+  git -C "$config_dir" merge --ff-only FETCH_HEAD
 fi
-
-upstream="$(git -C "$config_dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
-if [[ -z "$upstream" ]]; then
-  printf 'Branch %s does not track a remote branch. Set an upstream before updating.\n' "$branch" >&2
-  exit 1
-fi
-
-remote="${upstream%%/*}"
-printf 'Fetching %s and updating %s…\n' "$remote" "$branch"
-git -C "$config_dir" fetch --quiet "$remote"
-git -C "$config_dir" merge --ff-only "$upstream"
 
 mkdir -p "$bin_dir"
 install -m 0755 "$config_dir/scripts/update.sh" "$bin_dir/nvim-update"

@@ -36,6 +36,27 @@ function M.enabled()
   return sfx ~= nil and sfx.opts ~= nil and sfx.opts.enabled == true
 end
 
+function M.volume()
+  local sfx = engine()
+  if sfx and sfx.opts and type(sfx.opts.volume) == "number" then
+    return sfx.opts.volume
+  end
+  return require("dojo.settings").get("sound_volume", 0.3)
+end
+
+-- Set typing sound volume (0.1..1.0), remember it, and preview with one soft key tap.
+function M.set_volume(v, preview)
+  local clamped = math.floor(math.max(0.1, math.min(1.0, tonumber(v) or 0.3)) * 100 + 0.5) / 100
+  require("dojo.settings").set("sound_volume", clamped)
+  local sfx = engine()
+  if sfx and sfx.volume then
+    sfx.volume(clamped)
+    if preview and M.enabled() then
+      sfx.emit("key")
+    end
+  end
+end
+
 -- Turn typing sounds on or off, and remember it for next launch.
 function M.set(on)
   if not M.available() then

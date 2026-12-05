@@ -189,6 +189,10 @@ local function draw(win)
     end
   end
   vim.api.nvim_win_set_cursor(win.win, { math.min(3, #lines), 0 })
+  local group = require("dojo.keys")[state.tab]
+  local foot = (group and group.name == "Vim") and " v practice interactively · Tab next page · / search · q close "
+    or " Tab next page · Enter run · / search · v practice Vim · q close "
+  pcall(vim.api.nvim_win_set_config, win.win, { footer = { { foot, "FloatFooter" } }, footer_pos = "center" })
 end
 
 local function switch(win, delta, absolute)
@@ -223,6 +227,12 @@ function M.open(tab)
     ["/"] = function(self)
       self:close()
       require("dojo.palette").open({ lessons = true })
+    end,
+    v = function(self)
+      self:close()
+      vim.schedule(function()
+        require("dojo.craft").open()
+      end)
     end,
     ["<CR>"] = function(self)
       local item = self.dojo_items and self.dojo_items[vim.api.nvim_win_get_cursor(self.win)[1]]

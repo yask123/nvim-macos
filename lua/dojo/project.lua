@@ -22,6 +22,13 @@ M.later = later
 -- if it's already open). `enter = false` keeps focus on your file.
 local explorer_pending = false
 function M.show_explorer(dir, enter)
+  -- In a course, the side panel is the course's path instead (lua/dojo/learn).
+  local course = require("dojo.learn.course").find(dir or vim.fn.getcwd())
+  if course then
+    require("dojo.learn.path").show(course)
+    require("dojo.learn").refresh(course)
+    return
+  end
   -- The picker registers asynchronously; the flag stops a second call in the
   -- same moment (project open + session restore) from opening a second tree.
   if explorer_pending or #Snacks.picker.get({ source = "explorer" }) > 0 then
@@ -95,7 +102,14 @@ function M.open(dir, file)
     vim.cmd.edit(vim.fn.fnameescape(real_file))
     return
   end
-  if dir == cwd and #vim.fn.getbufinfo({ buflisted = 1 }) > 0 then
+  -- Already in this folder with something open (an empty first page doesn't count).
+  local in_use = vim.tbl_filter(function(info)
+    return info.name ~= "" or info.changed == 1
+  end, vim.fn.getbufinfo({ buflisted = 1 }))
+  if dir == cwd and #in_use > 0 then
+    if require("dojo.learn.course").is_course(dir) and not file then
+      return require("dojo.learn").resume(dir) -- already in this course: the step you were on
+    end
     if file then
       vim.cmd.edit(vim.fn.fnameescape(file))
     else
@@ -115,13 +129,26 @@ function M.open(dir, file)
   vim.fn.chdir(dir)
   M.title() -- the DirChanged event plays the "new level" jingle
 
+  vim.api.nvim_exec_autocmds("User", { pattern = "DojoProjectOpened" }) -- untitled pages come back
+  local course = require("dojo.learn.course").is_course(dir)
   if ok and session_file() then
     persistence.load()
     if file then
       vim.cmd.edit(vim.fn.fnameescape(file))
     end
     -- the PersistenceLoadPost handler (lua/dojo/init.lua) shows the file tree
-    notify("Restored " .. vim.fn.fnamemodify(dir, ":~"))
+    if course then
+      later(function()
+        require("dojo.learn").resume(dir)
+      end)
+    else
+      notify("Restored " .. vim.fn.fnamemodify(dir, ":~"))
+    end
+  elseif course then
+    -- A course: its path on the left and the step you were on (lua/dojo/learn).
+    later(function()
+      require("dojo.learn").resume(dir)
+    end)
   else
     if file then
       vim.cmd.edit(vim.fn.fnameescape(file))

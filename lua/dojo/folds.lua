@@ -65,6 +65,9 @@ function M.apply(win)
   if vim.bo[buf].buftype ~= "" or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
   end
+  if vim.b[buf].dojo_learn then
+    return -- a lesson folds its own check (lua/dojo/learn/look.lua)
+  end
   if has_parser(buf) then
     if vim.wo[win].foldmethod ~= "expr" then
       vim.wo[win].foldmethod = "expr"

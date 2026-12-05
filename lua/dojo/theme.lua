@@ -6,6 +6,8 @@ local M = {}
 
 M.themes = {
   { name = "phosphor", label = "Phosphor", note = "dark, neon green (" .. require("dojo").name .. ")" },
+  { name = "phosphor-paper", label = "Phosphor Paper", note = "light, warm paper (" .. require("dojo").name .. ")" },
+  { name = "ember", label = "Ember", note = "dark, warm tungsten (" .. require("dojo").name .. ")" },
   { name = "rose-pine", label = "Rosé Pine", note = "light & dark" },
   { name = "catppuccin-nvim", label = "Catppuccin", note = "light & dark" },
   { name = "kanso", label = "Kanso", note = "light & dark" },

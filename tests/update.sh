@@ -34,6 +34,7 @@ git -C "$seed" config user.name "nvim-macos test"
 git -C "$seed" config user.email "nvim-macos@example.invalid"
 git -C "$seed" add .
 git -C "$seed" commit --quiet -m initial
+git -C "$seed" tag v1.0.0
 
 git clone --quiet --bare "$seed" "$origin"
 git clone --quiet "$origin" "$test_config"
@@ -80,4 +81,13 @@ if "$test_config/scripts/update.sh" --skip-plugins >/dev/null 2>&1; then
   exit 1
 fi
 
-printf 'Updater fast-forward and dirty-check test passed\n'
+# A Homebrew tag install leaves a detached HEAD at v1.0.0; nvim-update should
+# attach main cleanly and fast-forward to origin/main.
+tag_config="$test_root/tag-config"
+git clone --quiet --depth 1 --branch v1.0.0 "file://$origin" "$tag_config"
+NVIM_UPDATE_CONFIG_DIR="$tag_config" "$tag_config/scripts/update.sh" --skip-plugins >/dev/null
+[[ -f "$tag_config/update-marker" ]]
+[[ "$(git -C "$tag_config" symbolic-ref --short HEAD)" == "main" ]]
+git -C "$tag_config" diff --quiet HEAD origin/main
+
+printf 'Updater fast-forward, tag-upgrade and dirty-check test passed\n'
