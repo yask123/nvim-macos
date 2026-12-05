@@ -46,6 +46,12 @@ return {
         mc.lineAddCursor(1)
       end, { desc = "Add cursor below" })
       set("n", "<M-LeftMouse>", mc.handleMouse, { desc = "Add cursor at click" }) -- ⌥-click, as in VS Code
+      -- Everywhere else ⌥-click is a plain click. Left alone, Vim makes it a
+      -- column selection (each ⌥-click stretching it), and typing then wrote
+      -- into every line of the column.
+      for _, key in ipairs({ "LeftMouse", "LeftDrag", "LeftRelease", "2-LeftMouse", "3-LeftMouse" }) do
+        set({ "i", "x", "s" }, "<M-" .. key .. ">", "<" .. key .. ">", { desc = "Click" })
+      end
       set("n", "<M-LeftDrag>", mc.handleMouseDrag)
       set("n", "<M-LeftRelease>", mc.handleMouseRelease)
       set("n", "<C-LeftMouse>", mc.handleMouse, { desc = "Add cursor at click" })
@@ -57,6 +63,14 @@ return {
             mc.enableCursors()
           else
             mc.clearCursors()
+          end
+        end)
+        -- ⌘U while multiple cursors are active: undo the last added cursor
+        -- (Sublime Text / VS Code soft-undo). Only active with extra cursors,
+        -- so ⌘U stays cleanly unbound everywhere else.
+        layer({ "n", "x", "s" }, "<D-u>", function()
+          if mc.numCursors() > 1 then
+            mc.deleteCursor()
           end
         end)
       end)

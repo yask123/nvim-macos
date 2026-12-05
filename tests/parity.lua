@@ -69,7 +69,7 @@ local function run()
   -- A ⌘ chord nothing is bound to does nothing, in every mode: Neovim would
   -- otherwise run the bare key (⌘U would undo) or type "<D-u>" into the file.
   local unbound = require("dojo.mac").unbound_chord
-  for _, lhs in ipairs({ "<D-u>", "<D-i>", "<D-S-y>", "<D-M-u>", "<C-D-u>" }) do
+  for _, lhs in ipairs({ "<D-u>", "<D-y>", "<D-S-y>", "<D-M-u>", "<C-D-u>" }) do
     local key = vim.keycode(lhs)
     assert(unbound(key, key), lhs .. " is dropped when nothing is bound to it")
   end
@@ -77,6 +77,16 @@ local function run()
   assert(not unbound("u", "u"), "ordinary keys pass")
   assert(not unbound(vim.keycode("<Left>"), vim.keycode("<Left>")), "arrow keys pass")
   assert(not unbound(vim.keycode("<D-LeftMouse>"), vim.keycode("<D-LeftMouse>")), "⌘-click passes")
+  -- Typed one key at a time, ⌘K reaches this filter on its own while Neovim
+  -- waits for the second key of ⌘K ⌘S. It must never be dropped.
+  for _, mode in ipairs({ "n", "i", "v", "s" }) do
+    local k = vim.keycode("<D-k>")
+    assert(not unbound(k, k, mode), "⌘K, which starts the ⌘K chords, passes in mode " .. mode)
+    local l = vim.keycode("<D-l>")
+    assert(not unbound(l, l, mode), "⌘L, which is bound, passes in mode " .. mode)
+  end
+  assert(unbound(vim.keycode("<D-u>"), vim.keycode("<D-u>"), "i"), "while ⌘U (bound to nothing) is still dropped")
+  assert(not unbound(vim.keycode("<D-u>"), vim.keycode("<D-u>"), "no"), "except while Vim waits for a motion")
   -- Ctrl-W stays Vim's window prefix.
   assert(vim.fn.maparg("<C-w>", "n", false, true).desc ~= "Close buffer", "Ctrl-W is left to Vim")
   -- Nothing printable is mapped in Select mode, or typing over a selection breaks.
@@ -188,6 +198,26 @@ local function run()
   equal(calm.soften("WARNING: The file has been changed since reading it!!!"), nil, "disk-change prompt is dropped")
   equal(calm.soften("E999: Something odd (add ! to override)"), "Something odd", "any other code is stripped")
   equal(calm.soften("Saved the planet"), "Saved the planet", "ordinary messages pass through")
+  -- Language servers: a save that can't be formatted yet is silent; anything
+  -- else is the server's first line, with no codes, brackets or paths.
+  local swift = '[LSP][sourcekit] RPC[Error] code_name = UnknownErrorCode, message = "Running swift-format failed\\\n'
+    .. "/Users/me/App/<stdin>:42:37: error: expected declaration after attribute\\\n"
+    .. '/Users/me/App/<stdin>:67:1: error: unexpected brace in source file\\\n"'
+  equal(calm.soften(swift, vim.log.levels.WARN), nil, "a failed format on save says nothing")
+  equal(calm.soften("sourcekit: -32603: Running swift-format failed\n/x.swift:1: error"), nil, "async too")
+  equal(
+    { calm.soften("pyright: -32603: Cannot rename this symbol\nTraceback…", vim.log.levels.ERROR) },
+    { "Cannot rename this symbol", vim.log.levels.INFO },
+    "other server errors: one quiet line"
+  )
+  equal(
+    calm.soften("LSP[rust_analyzer] Failed to load workspace\nstderr…"),
+    "Failed to load workspace",
+    "showMessage"
+  )
+  equal(calm.soften("LSP[gopls] client has shut down after sending x"), nil, "shutdown chatter")
+  assert(calm.soften("LSP[gopls]: Error INVALID_SERVER_MESSAGE: {}"):find("Show Log", 1, true), "protocol errors")
+  equal(vim.fn.strchars((calm.soften("tsserver: -1: " .. string.rep("x", 200)))), 90, "one line, cut short")
   local notif = { msg = "E486: Pattern not found: q", level = "error", icon = "x" }
   assert(calm.filter(notif), "a softened message is still shown")
   equal({ notif.msg, notif.level }, { "No matches for “q”", "info" }, "…as information, not an error")

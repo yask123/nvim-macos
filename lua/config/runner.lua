@@ -37,10 +37,20 @@ local function source_window()
 end
 
 local function set_title(text, running)
+  panel.title, panel.running = text, running
   if valid_win(panel.win) then
     local title = text:gsub("%%", "%%%%") -- a file name may contain %
     local hint = running and "⌃C stop  ·  ⌘J close  " or "q or ⌘J close  ·  ⌘R run again  "
-    vim.wo[panel.win].winbar = "%#Comment#  " .. title .. "%=" .. hint
+    local note = panel.note and ("%#DojoLearnPassed#  " .. panel.note:gsub("%%", "%%%%") .. "%#Comment#") or ""
+    vim.wo[panel.win].winbar = "%#Comment#  " .. title .. note .. "%=" .. hint
+  end
+end
+
+--- A few words after the run's title, until the next run (a lesson's "✓ ⇧↩ next").
+function M.note(text)
+  panel.note = text
+  if panel.title then
+    set_title(panel.title, panel.running)
   end
 end
 
@@ -132,10 +142,13 @@ function M.command_for(file, filetype)
     return { "go", "run", file }, cwd
   elseif filetype == "rust" then
     local root = vim.fs.root(file, "Cargo.toml")
-    if not root then
-      return nil, nil, "Rust needs a Cargo project to run (cargo new)"
+    if root then
+      return { "cargo", "run" }, root
     end
-    return { "cargo", "run" }, root
+    -- One file on its own: compile next to the temp files, run, clean up.
+    local out = vim.fn.tempname()
+    return { "sh", "-c", 'rustc --edition 2021 -o "$1" "$2" && "$1"; code=$?; rm -f "$1"; exit $code', "run", out, file },
+      cwd
   elseif filetype == "swift" then
     local root = vim.fs.root(file, "Package.swift")
     if root then
@@ -194,6 +207,19 @@ local function finished(job, code, name, source)
   if not panel.stopped then
     require("dojo.sfx").run_result(code)
   end
+  -- Others may want to know (a lesson checks whether its step passed).
+  local output = {}
+  if panel.buf and vim.api.nvim_buf_is_valid(panel.buf) then
+    output = vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)
+    while #output > 0 and vim.trim(output[#output]) == "" do
+      table.remove(output)
+    end
+  end
+  local elapsed_ms = panel.started and math.floor((vim.uv.hrtime() - panel.started) / 1e6 + 0.5) or nil
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = "DojoRunFinished",
+    data = { file = panel.file, code = code, stopped = panel.stopped, output = output, elapsed_ms = elapsed_ms },
+  })
 end
 
 function M.run()
@@ -252,6 +278,7 @@ function M.run()
     end,
   })
   panel.job = job
+  panel.file, panel.note, panel.started = file, nil, vim.uv.hrtime()
   for _, key in ipairs({ "q", "<Esc>" }) do
     vim.keymap.set("n", key, function()
       M.close()

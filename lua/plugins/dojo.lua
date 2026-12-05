@@ -66,6 +66,8 @@ return {
             { key = "o", desc = "Open Folder…", action = project("choose_folder") },
             { key = "n", desc = "New File", action = ":lua require('dojo.actions').new_file()" },
             { key = "r", desc = "Recent Files", action = ":lua Snacks.picker.recent()" },
+            { key = "l", desc = "Learn Something…", action = ":lua require('dojo.actions').learn()" },
+            { key = "v", desc = "Practice Vim", action = ":VimCraft" },
             { key = "p", desc = "Review a Pull Request…", action = ":lua require('dojo.actions').review()" },
             { key = "?", desc = "Keyboard Shortcuts", action = ":Dojo" },
             { key = ",", desc = "Settings", action = ":lua require('dojo.actions').settings()" },
@@ -75,7 +77,20 @@ return {
         sections = {
           { section = "header", padding = 3 },
           { title = "Recent Projects", padding = 2, recent_projects },
-          { section = "keys", gap = 0, padding = 1 },
+          { section = "keys", gap = 0, padding = 2 },
+          {
+            align = "center",
+            text = {
+              { "⌘P", hl = "SnacksDashboardKey" },
+              { " find   ", hl = "SnacksDashboardFooter" },
+              { "⌘O", hl = "SnacksDashboardKey" },
+              { " open   ", hl = "SnacksDashboardFooter" },
+              { "⌘K ⌘V", hl = "SnacksDashboardKey" },
+              { " vim   ", hl = "SnacksDashboardFooter" },
+              { "⌘K ⌘S", hl = "SnacksDashboardKey" },
+              { " shortcuts", hl = "SnacksDashboardFooter" },
+            },
+          },
         },
       }
     end,
@@ -174,7 +189,11 @@ return {
       },
     },
     config = function(_, opts)
-      -- Off stays off: the choice (⌘K M, or Settings) is remembered.
+      -- Off stays off and volume stays where you left it (⌘K M, or Settings).
+      local saved_vol = require("dojo.settings").get("sound_volume")
+      if type(saved_vol) == "number" and saved_vol >= 0.05 and saved_vol <= 1.0 then
+        opts.volume = saved_vol
+      end
       if require("dojo.settings").get("sound") == false then
         opts.enabled = false
       end

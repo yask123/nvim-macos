@@ -95,6 +95,24 @@ local function rows()
         sound.set(not on)
       end,
     }
+    if on then
+      local vol = math.floor(sound.volume() * 100 + 0.5)
+      list[#list + 1] = {
+        name = "Sound volume",
+        value = ("%d%%"):format(vol),
+        keys = "←  →",
+        hint = "→ louder · ← softer · 0 default",
+        right = function()
+          sound.set_volume(sound.volume() + 0.1, true)
+        end,
+        left = function()
+          sound.set_volume(sound.volume() - 0.1, true)
+        end,
+        reset = function()
+          sound.set_volume(0.3, true)
+        end,
+      }
+    end
   end
   if vim.g.neovide and vim.fn.has("mac") == 1 then
     local dim = require("dojo.dim")
@@ -110,7 +128,54 @@ local function rows()
       end,
     }
   end
+  local whisper = require("dojo.whisper")
+  local hints_on = whisper.enabled()
+  list[#list + 1] = {
+    name = "Vim hints",
+    value = hints_on and "On" or "Off",
+    on = hints_on,
+    keys = "⌘K H",
+    hint = "↩ turn " .. (hints_on and "off" or "on"),
+    toggle = function()
+      whisper.set(not hints_on)
+    end,
+  }
+  local rel = vim.o.relativenumber
+  list[#list + 1] = {
+    name = "Line numbers",
+    value = rel and "Relative" or "Absolute",
+    on = rel,
+    keys = "",
+    hint = "↩ switch between absolute and relative",
+    toggle = function()
+      A.toggle_relativenumber()
+    end,
+  }
+  local wrap = vim.o.wrap
+  list[#list + 1] = {
+    name = "Word wrap",
+    value = wrap and "On" or "Off",
+    on = wrap,
+    keys = "⌥Z",
+    hint = "↩ turn " .. (wrap and "off" or "on"),
+    toggle = function()
+      A.toggle_wrap()
+    end,
+  }
   list[#list + 1] = { gap = true }
+  local solved, total = require("dojo.craft").stats()
+  list[#list + 1] = {
+    name = "Practice Vim",
+    value = ("%d of %d"):format(solved, total),
+    quiet = solved == 0,
+    on = solved > 0 and solved == total or nil,
+    keys = "⌘K ⌘V",
+    hint = "↩ open Vim Craft",
+    enter = function()
+      M.close()
+      vim.schedule(require("dojo.craft").open)
+    end,
+  }
   list[#list + 1] = {
     name = "Keyboard shortcuts",
     keys = "⌘K ⌘S",
@@ -161,6 +226,18 @@ local function render()
   end
   lines[#lines + 1] = Line()
   draw.put(s.win.buf, ns, lines)
+  local height = #s.rows + 2
+  pcall(api.nvim_win_set_config, s.win.win, {
+    relative = "editor",
+    row = math.max(1, math.floor((vim.o.lines - height) / 2) - 1),
+    col = math.floor((vim.o.columns - s.width) / 2),
+    width = s.width,
+    height = height,
+  })
+  s.sel = math.max(1, math.min(s.sel, #s.rows))
+  if s.rows[s.sel] and s.rows[s.sel].gap then
+    s.sel = math.max(1, s.sel - 1)
+  end
   pcall(api.nvim_win_set_cursor, s.win.win, { s.sel + 1, 3 })
   local row = s.rows[s.sel]
   local footer = " " .. (row and row.hint or "") .. " · esc close "

@@ -93,6 +93,21 @@ local rules = {
   { "^No formatter available", false },
   { "method textDocument/", false },
 
+  -- What language servers say back. Formatting on save fails while the file
+  -- doesn't parse yet ("Running swift-format failed", a page of compiler
+  -- output); the squiggles already show why, so say nothing, like VS Code.
+  -- Anything else: the server's first line, without codes and brackets.
+  { "client has shut down", false },
+  { "^%[LSP%]%[[^%]]+%] ", false }, -- vim.lsp.buf.format, only ever a failed format
+  { "^[%w_%-%.]+: %-?%d+: [^\n]-[Ff]ormat", false },
+  { "^[%w_%-%.]+: %-?%d+: ([^\n]+)", "%1", INFO },
+  {
+    "^LSP%[[^%]]+%]: Error",
+    "Code help for this language hit a snag. ⌘⇧P › Show Log has the details.",
+    WARN,
+  },
+  { "^LSP%[[^%]]+%] ([^\n]+)", "%1" },
+
   -- Installing language support in the background.
   { "^%[mason[%w%-%.]*%]%s*(.-) was successfully installed", false },
   { "^%[mason[%w%-%.]*%]%s*installing", false },
@@ -105,6 +120,15 @@ local rules = {
 }
 
 local internal_text = "Something went wrong inside Code. ⌘⇧P › Show Log has the details."
+
+-- A notification is one line: long server messages end in an ellipsis.
+local function short(text)
+  text = text:gsub('^"', ""):gsub('"$', "")
+  if vim.fn.strchars(text) > 90 then
+    text = vim.fn.strcharpart(text, 0, 89) .. "…"
+  end
+  return text
+end
 
 function M.record(text)
   M.log[#M.log + 1] = { time = os.date("%H:%M:%S"), text = text }
@@ -130,7 +154,7 @@ function M.soften(msg, level)
       for index, capture in ipairs(captures) do
         if type(capture) == "string" then
           say = say:gsub("%%" .. index, function()
-            return (vim.trim(capture):match("^[^\n]*") or "")
+            return short(vim.trim(capture):match("^[^\n]*") or "")
           end)
         end
       end

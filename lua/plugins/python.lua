@@ -8,7 +8,17 @@ return {
       folds = { enabled = false }, -- treesitter folds: instant, no language server needed
       diagnostics = {
         virtual_text = false, -- no inline messages; hover or `Space c d` shows them
-        signs = { severity = { min = vim.diagnostic.severity.ERROR } }, -- errors only in the gutter
+        -- Errors only, and quietly: a small dot beside the line number, not
+        -- a red ✕ badge (lua/dojo/polish.lua softens the colours too).
+        signs = {
+          severity = { min = vim.diagnostic.severity.ERROR },
+          text = {
+            [vim.diagnostic.severity.ERROR] = "•",
+            [vim.diagnostic.severity.WARN] = "•",
+            [vim.diagnostic.severity.INFO] = "•",
+            [vim.diagnostic.severity.HINT] = "•",
+          },
+        },
         underline = true,
         update_in_insert = false,
         severity_sort = true,

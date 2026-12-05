@@ -9,10 +9,41 @@ end
 
 local extras = {
   {
+    desc = "Rewrite this lesson step, simpler",
+    run = function()
+      local info = vim.b.dojo_learn
+      if info then
+        require("dojo.learn").rewrite(info.dir, info.index, "simpler, with a more everyday example")
+      else
+        vim.notify("Open a lesson step first (⌘K ⌘L)", vim.log.levels.INFO, { title = "Learn" })
+      end
+    end,
+  },
+  {
     desc = "Revert file (take the version on disk)",
     vim = ":e!",
     run = function()
       require("dojo.actions").revert_file()
+    end,
+  },
+  {
+    desc = "Toggle relative line numbers",
+    vim = "Space u L",
+    run = function()
+      require("dojo.actions").toggle_relativenumber()
+    end,
+  },
+  {
+    desc = "Sort lines (alphabetically)",
+    vim = ":sort",
+    run = function()
+      require("dojo.actions").sort_lines()
+    end,
+  },
+  {
+    desc = "Trim trailing whitespace",
+    run = function()
+      require("dojo.actions").trim_whitespace()
     end,
   },
   {
@@ -105,14 +136,17 @@ function M.open(opts)
     matcher = { frecency = true },
     format = function(item)
       local entry = item.entry
-      -- Fixed columns: what it does · macOS chord · the Vim way.
+      -- Fixed columns: what it does · macOS chord · the Vim way · group.
       local mac = entry.mac or ""
       local vim_way = (entry.vim and entry.vim ~= mac) and entry.vim or ""
+      local group = item.group or ""
       return {
-        { align(entry.desc, 44), entry.run and "SnacksPickerLabel" or "Normal" },
+        { align(entry.desc, 42), entry.run and "SnacksPickerLabel" or "Normal" },
         { align(mac, 12), "DojoKeyText" },
         { "  " },
-        { vim_way, "DojoVimText" },
+        { align(vim_way, 16), "DojoVimText" },
+        { "  " },
+        { group, "SnacksPickerComment" },
       }
     end,
     confirm = function(picker, item)

@@ -77,7 +77,6 @@ else
 fi
 neovide_bin="$neovide_app/Contents/MacOS/$(basename -- "$neovide_app" .app)"
 [[ -x "$neovide_bin" ]] || neovide_bin="$neovide_app/Contents/MacOS/neovide"
-process_name="$(basename -- "$neovide_bin")"
 settings="$HOME/Library/Application Support/neovide/neovide-settings.json"
 socket="${DOJO_SOCKET:-${XDG_STATE_HOME:-$HOME/.local/state}/nvim/dojo.sock}"
 
@@ -231,12 +230,12 @@ vim_quote() {
 }
 
 running() {
-  [[ -S "$socket" && -n "$nvim_bin" ]] && "$nvim_bin" --server "$socket" --remote-expr 1 >/dev/null 2>&1
+  [[ -S "$socket" && -n "$nvim_bin" ]] && "$nvim_bin" --headless --server "$socket" --remote-expr 1 >/dev/null 2>&1
 }
 
 send_request() {
-  "$nvim_bin" --server "$socket" --remote-expr \
-    "luaeval('require(\"dojo.cli\").run(_A)', $(vim_quote "$request"))" >/dev/null
+  "$nvim_bin" --headless --server "$socket" --remote-expr \
+    "luaeval('require(\"dojo.cli\").run(_A)', $(vim_quote "$request"))" >/dev/null 2>&1
 }
 
 wait_for_close() {
@@ -248,8 +247,10 @@ wait_for_close() {
     sleep 0.2
   done
   while running; do
-    state="$("$nvim_bin" --server "$socket" --remote-expr \
-      "luaeval('require(\"dojo.cli\").waiting(_A)', $(vim_quote "$token"))" 2>/dev/null || printf '0')"
+    if ! state="$("$nvim_bin" --headless --server "$socket" --remote-expr \
+      "luaeval('require(\"dojo.cli\").waiting(_A)', $(vim_quote "$token"))" 2>&1)"; then
+      state="0"
+    fi
     [[ "$state" == "1" ]] || break
     sleep 0.3
   done
@@ -269,7 +270,8 @@ fi
 
 # 2. A new window was asked for, or the app runs without serving the socket:
 #    give the folder its own window.
-if pgrep -xq "$process_name"; then
+# (By the binary's full path: VS Code's own process is called "Code" too.)
+if pgrep -qf -- "^$neovide_bin( |$)"; then
   if [[ -z "$dir" && -z "$first_file" ]]; then
     rm -f -- "$request"
     open -a "$neovide_app"

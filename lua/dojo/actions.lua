@@ -77,7 +77,10 @@ local function quick_open_prefixes()
       M.workspace_symbols()
     end,
     [":"] = function()
-      vim.api.nvim_feedkeys(":", "n", false)
+      require("dojo.gotoline").open()
+    end,
+    ["?"] = function()
+      M.learn()
     end,
   }
   local actions, keys = {}, {}
@@ -107,7 +110,7 @@ function M.find_file()
     Snacks.picker.recent(opts)
     return
   end
-  opts.title = "Go to File   > command   @ symbol   # in project   : line"
+  opts.title = "Go to File   > command   @ symbol   # in project   : line   ? learn"
   Snacks.picker.smart(opts)
 end
 
@@ -281,6 +284,47 @@ function M.close_other_files()
   end
 end
 
+function M.close_all_files()
+  normal_mode()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and vim.bo[buf].buftype == "" then
+      local name = vim.api.nvim_buf_get_name(buf)
+      if name ~= "" then
+        if vim.bo[buf].modified then
+          vim.api.nvim_buf_call(buf, function()
+            pcall(vim.cmd, "silent write!")
+          end)
+        end
+        pcall(Snacks.bufdelete.delete, { buf = buf, force = true })
+      else
+        local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+        if not vim.bo[buf].modified or vim.trim(text) == "" then
+          pcall(Snacks.bufdelete.delete, { buf = buf, force = true })
+        end
+      end
+    end
+  end
+end
+
+function M.focus_explorer()
+  normal_mode()
+  local course = require("dojo.learn.course").find(vim.fn.getcwd())
+  if course then
+    local win = require("dojo.learn.path").show(course)
+    require("dojo.learn").refresh(course)
+    if win and vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_set_current_win(win)
+    end
+    return
+  end
+  local open = Snacks.picker.get({ source = "explorer" })
+  if #open > 0 then
+    open[1]:focus("list")
+  else
+    require("dojo.project").show_explorer(root(), true)
+  end
+end
+
 function M.reveal_in_finder()
   require("dojo.menu").reveal()
 end
@@ -304,6 +348,16 @@ end
 -- Like VS Code's sidebar: ⌘B shows or hides the tree; your cursor stays in the file.
 function M.toggle_explorer()
   normal_mode()
+  -- In a course, the side panel is the course's path.
+  local course = require("dojo.learn.course").find(vim.fn.getcwd())
+  if course then
+    if require("dojo.learn.path").toggle(course) then
+      require("dojo.learn").refresh(course)
+    else
+      focus_editor()
+    end
+    return
+  end
   local open = Snacks.picker.get({ source = "explorer" })
   if #open > 0 then
     for _, picker in ipairs(open) do
@@ -340,8 +394,7 @@ end
 
 function M.goto_line()
   normal_mode()
-  -- Teach the native way: `:42` then Enter.
-  feed(":")
+  require("dojo.gotoline").open()
 end
 
 function M.symbols()
@@ -393,6 +446,46 @@ function M.add_next_occurrence()
   if not vim_style then
     set_cursor_modes("v", "s")
   end
+end
+
+-- ⌘K ⌘D: skip the current occurrence and move to the next one (Sublime / VS Code).
+function M.skip_next_occurrence()
+  local mc = require("multicursor-nvim")
+  local mode = vim.fn.mode()
+  if mode == "n" and not mc.hasCursors() then
+    return M.add_next_occurrence()
+  end
+  local vim_style = mode:match("^[vV\22]") ~= nil
+  if mode == "s" then
+    set_cursor_modes("s", "v")
+  end
+  mc.matchSkipCursor(1)
+  if not vim_style then
+    set_cursor_modes("v", "s")
+  end
+end
+
+function M.mac_home()
+  require("dojo.mac").home()
+end
+
+function M.sort_lines()
+  local mode = vim.fn.mode()
+  if mode:match("^[vVsS\22\19]") then
+    vim.cmd("normal! " .. (mode:match("^[sS\19]") and "\7" or "") .. ":sort\r")
+  else
+    normal_mode()
+    vim.cmd("%sort")
+  end
+  require("dojo.feel").whisper("✓ Sorted lines", 1600, true)
+end
+
+function M.trim_whitespace()
+  normal_mode()
+  local view = vim.fn.winsaveview()
+  vim.cmd([[silent! %s/\s\+$//e]])
+  vim.fn.winrestview(view)
+  require("dojo.feel").whisper("✓ Trimmed trailing spaces", 1600, true)
 end
 
 -- ⌘⇧L: every occurrence at once, each one selected, ready to type over.
@@ -549,24 +642,15 @@ end
 function M.find_in_file()
   local text = visual_text()
   normal_mode()
-  if text and not text:find("\n") then
-    feed_literal("/\\V" .. vim.fn.escape(text, "\\/"))
-  else
-    feed("/")
-  end
+  local single = text and not text:find("\n") and text or nil
+  require("dojo.find").open({ replace = false, text = single })
 end
 
 function M.replace_in_file()
   local text = visual_text()
   normal_mode()
-  local word = text and not text:find("\n") and text or vim.fn.expand("<cword>")
-  if word == "" then
-    feed(":%s//g<Left><Left><Left>")
-    return
-  end
-  local pattern = text and ("\\V" .. vim.fn.escape(word, "\\/")) or ("\\<" .. vim.fn.escape(word, "\\/") .. "\\>")
-  feed_literal(":%s/" .. pattern .. "//g")
-  feed("<Left><Left>")
+  local single = text and not text:find("\n") and text or vim.fn.expand("<cword>")
+  require("dojo.find").open({ replace = true, text = single ~= "" and single or nil })
 end
 
 function M.find_in_project()
@@ -633,6 +717,44 @@ function M.toggle_terminal()
   end
 end
 
+function M.learn()
+  normal_mode()
+  require("dojo.learn").home()
+end
+
+function M.vim_craft()
+  normal_mode()
+  require("dojo.craft").open()
+end
+
+function M.toggle_hints()
+  require("dojo.whisper").toggle()
+end
+
+function M.toggle_relativenumber()
+  local on = not vim.wo.relativenumber
+  vim.opt.relativenumber = on
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    local buf = vim.api.nvim_win_get_buf(win)
+    if vim.bo[buf].buftype == "" and vim.api.nvim_win_get_config(win).relative == "" then
+      vim.wo[win].relativenumber = on
+    end
+  end
+  require("dojo.settings").set("relativenumber", on)
+  vim.notify("Line numbers: " .. (on and "relative" or "absolute"), vim.log.levels.INFO, {
+    title = require("dojo").name,
+  })
+end
+
+function M.ask()
+  require("dojo.ask").open() -- reads the selection before leaving Visual mode
+end
+
+function M.next_step()
+  normal_mode()
+  require("dojo.learn").next()
+end
+
 function M.review()
   normal_mode()
   require("dojo.review").pick()
@@ -652,8 +774,11 @@ function M.zen()
 end
 
 function M.toggle_wrap()
-  vim.wo.wrap = not vim.wo.wrap
-  vim.notify("Word wrap " .. (vim.wo.wrap and "on" or "off"), vim.log.levels.INFO, { title = require("dojo").name })
+  local on = not vim.wo.wrap
+  vim.wo.wrap = on
+  vim.opt.wrap = on
+  require("dojo.settings").set("wrap", on)
+  vim.notify("Word wrap " .. (on and "on" or "off"), vim.log.levels.INFO, { title = require("dojo").name })
 end
 
 function M.theme()

@@ -20,9 +20,19 @@ the command answers to both `code` and `dojo`.)
   reachable as `vscode`.
 - **Edit the way a Mac does.** ⌘N is a new file, ⌘S asks where to keep it.
   Shift+arrows select (⌥ by word, ⌘ to the line's end), so does the mouse,
-  and typing replaces what is selected. ⌘D selects a word and then each next
-  occurrence; type, and every copy changes. Selections made the Vim way (`v`,
-  `V`) stay Vim selections; Ctrl-g flips between the two kinds.
+  and typing replaces what is selected. `Tab` / `⇧Tab` indent and outdent
+  selected lines. ⌘D selects a word and then each next occurrence (`⌘K ⌘D`
+  skips one, `⌘U` undoes the last cursor); type, and every copy changes.
+  Selections made the Vim way (`v`, `V`) stay Vim selections; Ctrl-g flips
+  between the two kinds.
+- **Live Find & Replace and Go to Line.** ⌘F and ⌘⌥F open a floating bar
+  at the top right of the file with live match counts, case/word/regex
+  toggles and single-undo replace all. ⌃G live-scrolls as you type a line
+  (or `line:col`).
+- **Learn Vim by osmosis — or practice hands-on.** While you use Cmd
+  shortcuts, the status bar quietly whispers the Vim equivalent (`⌘/ → gcc`)
+  and stops once your hands learn it (toggle with ⌘K H). Press **⌘K ⌘V**
+  (`:VimCraft`) for 25 short, offline interactive drills inside real code.
 - **Nothing asks, nothing is lost.** Files save themselves; quitting never
   prompts, and untitled pages come back the next time the folder is open. A
   file that changes on disk (a checkout, an agent editing beside you) changes
@@ -33,6 +43,9 @@ the command answers to both `code` and `dojo`.)
   the background the first time. Rails apps get Ruby's own language server on
   the app's Ruby, plus `gf` on partials and `:A` to the test. The app reads
   your shell's environment at start, so nvm, rbenv and friends are found.
+- **Learn something** with ⌘K ⌘L: a course on anything, taught one small
+  step at a time in the editor. See below.
+- **Ask about any code** with ⌘I: a line or three and a figure, beside the code.
 - **Review a pull request** with ⌘K ⌘P: see below.
 - **The window opens centred** on the screen under your mouse, and the desktop
   behind it dims while you work (⌘K D turns that off).
@@ -48,13 +61,15 @@ the command answers to both `code` and `dojo`.)
 | You want to… | Press | The Vim way |
 | --- | --- | --- |
 | Find a file | ⌘P | `Space Space` |
-| Search in this file / whole project | ⌘F / ⌘⇧F | `/text` / `Space /` |
+| Find in file · replace in file · find in project | ⌘F · ⌘⌥F · ⌘⇧F | `/text` · `:%s` · `Space /` |
 | Go to definition / references | F12 (or ⌘-click) / ⇧F12 | `gd` / `gr` |
 | Rename a symbol · quick fix | F2 · ⌘. | `Space c r` · `Space c a` |
-| Show / hide the file tree | ⌘B | `Space e` |
+| Show / hide · focus file tree | ⌘B · ⌘⇧E | `Space e` |
 | Run this file · terminal panel | ⌘R · ⌘T (or ⌘J) | `Space r r` · `Ctrl-/` |
 | New file · save as · next open file | ⌘N · ⌘⇧S · ⌃Tab | `:enew` · `:saveas` · `L` |
-| In ⌘P: a command · a symbol here · a symbol anywhere · a line | `>` · `@` · `#` · `:` | `Space :` · `Space s s` · `Space s S` · `:42` |
+| In ⌘P: a command · a symbol here · a symbol anywhere · a line | `>` · `@` · `#` · `:` | `Space :` · `Space s s` · `Space s S` · `⌃G` |
+| Practice Vim (25 interactive drills) · Vim hints | ⌘K ⌘V · ⌘K H | `:VimCraft` |
+| Learn something · ask about this code | ⌘K ⌘L · ⌘I | `:Learn topic` |
 | Review a pull request | ⌘K ⌘P | `Space g p` |
 | Fold a big file, one level at a time | ⌘K ⌘0 · ⌘K ⌘] | `zM` · `zr` |
 | Comment · multi-cursor | ⌘/ · ⌘D | `gcc` · `Ctrl-n` |
@@ -65,6 +80,42 @@ The app's own menu keeps ⌘⇧N (new window), ⌘H, ⌘M, ⌘Q and ⌃⌘F. Any
 chord with nothing bound to it does nothing, rather than running the bare key.
 Right-click gives a short menu that fits what you clicked (code, the file
 tree, a terminal).
+
+### Learning, step by step
+
+⌘K ⌘L (or ⌘P then `?`, or `:Learn asyncio`) asks what you want to learn and
+how well you know it: new to it, the basics, or preparing for interviews.
+Claude plans a short path, 5 to 8 steps, each one idea said as a claim
+("Waits add up", "await hands over the turn"), and each step opens as a real
+source file that reads like a short page:
+
+- **the idea** in a line or two, and **a figure** that shows it: timelines
+  for anything over time, pointers under an array, boxes and arrows, trees,
+  stacks, tables. Claude only describes the figure; Code draws it, so every
+  picture lines up, fits, and shares one quiet set of colours. The comment
+  markers around the words are hidden, so the page reads as text.
+- **a worked example**, ten lines at most, that prints what the figure shows
+  when you run it with ⌘R;
+- **your turn**: one small thing to type, at the TODO where the cursor waits.
+  The step checks itself when you run it: `✓`, or what is still missing (the
+  check is folded away under its rule).
+
+⇧↩ goes on. The next step is written quietly while you work on this one, so
+it usually opens at once; you can still press ↩, or say where to go instead
+("how does this compare to threads?"), and the step follows you while the
+rest of the path re-plans around it. ⌘I asks about anything on the page: in a
+lesson the answer opens right under the line you asked about, a line or
+three with a figure when one helps, and Esc puts it away (the file is left
+alone; ↩ alone asks for a hint). Say "simpler" or "another example" and the
+step is written again from scratch, in place (⌘Z brings the old one back).
+Nothing is locked: ↩ on any step of the path opens it, or writes it.
+
+The path sits where the file tree would (⌘B shows or hides it). Each course
+is a folder in `~/Learn` (`course.json` and the step files), so it is also a
+project: ⌘⌥O goes back to what you were working on, and the Learn sheet
+lists your courses as tiles with their progress. Lessons use Claude Code's
+own sign-in (`claude`), so a Claude subscription covers them; otherwise an
+API key in `ANTHROPIC_API_KEY`. Steps are written by Opus, plans by Sonnet.
 
 ### Reviewing a pull request
 
@@ -92,9 +143,10 @@ the review still opens, minus the trace. Readings are cached per commit.
 
 - **Type:** Monaspace Neon (the Nerd Font build, "Monaspice") at 15 pt with
   about 1.4 line height. No italics; comments are simply quieter in colour.
-- **Colour:** Rosé Pine, Moon when macOS is dark and Dawn when it is light.
-  ⌘K ⌘T offers a short list (Catppuccin, Kanso, Tokyo Night and a few pinned
-  variants) and recolours the editor live as you move through it.
+- **Colour:** Phosphor is the default (near-black, mint text, one neon green),
+  alongside two more built-in studio themes: **Phosphor Paper** (warm sunlit
+  drafting paper) and **Ember** (warm tungsten studio). ⌘K ⌘T also offers
+  Rosé Pine, Catppuccin, Kanso and Tokyo Night with live preview.
 - **Quiet chrome:** plain tabs, a one-line status bar in the editor's own
   background (file · line and column · language · branch), one tone for file
   icons, no gutter marks, no progress spinners, an instant cursor.

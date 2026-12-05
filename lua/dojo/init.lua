@@ -108,15 +108,27 @@ function M.setup()
   require("dojo.disk").setup() -- files changed on disk show up straight away
   require("dojo.menu").setup() -- right-click
   require("dojo.lang").setup() -- a language's code help installs when you first open it
+  require("dojo.learn").setup() -- courses taught step by step in the editor (⌘K ⌘L)
   require("dojo.cheatsheet").highlights()
   require("dojo.project").title()
   require("dojo.writing").setup()
   require("dojo.folds").setup()
   require("dojo.polish").setup()
+  require("dojo.feel").setup()
+  require("dojo.whisper").setup()
   require("dojo.sfx").setup()
   require("dojo.dim").setup()
   require("dojo.signature").setup()
   require("dojo.hold").setup()
+
+  -- Restore persisted view preferences cleanly.
+  local settings = require("dojo.settings")
+  if settings.get("relativenumber") == true then
+    vim.opt.relativenumber = true
+  end
+  if settings.get("wrap") == false then
+    vim.opt.wrap = false
+  end
 
   local group = vim.api.nvim_create_augroup("Dojo", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", {
@@ -197,6 +209,13 @@ function M.setup()
   command("DojoPalette", function()
     require("dojo.palette").open()
   end, { desc = M.name .. " command palette" })
+  command("Learn", function(opts)
+    if opts.args == "" then
+      require("dojo.learn").home()
+    else
+      require("dojo.learn").home(opts.args)
+    end
+  end, { desc = "Learn something, step by step", nargs = "*" })
   command("Review", function(opts)
     if opts.args == "" then
       require("dojo.review").pick()
@@ -204,6 +223,9 @@ function M.setup()
       require("dojo.review").open(opts.args)
     end
   end, { desc = "Review a pull request (a number or a link)", nargs = "?" })
+  command("VimCraft", function(opts)
+    require("dojo.craft").open(tonumber(opts.args))
+  end, { desc = "Practice Vim interactively", nargs = "?" })
   command("DojoOpen", function(opts)
     if opts.args == "" then
       require("dojo.project").choose_folder()

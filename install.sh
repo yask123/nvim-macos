@@ -363,6 +363,12 @@ quit_app() {
 if app_open; then
   if confirm "Code is open. Quit it and carry on?"; then
     quit_app || die "Code didn't quit." "Quit it yourself (⌘Q), then run this again."
+    # Give embedded nvim a moment to finish shutting down after Code.app exits.
+    waited=0
+    while pgrep -x nvim >/dev/null 2>&1 && [[ $waited -lt 20 ]]; do
+      sleep 0.1
+      waited=$((waited + 1))
+    done
     ok "Quit Code"
   else
     die "Code is open." "Quit it (⌘Q), then run this again."
@@ -398,6 +404,15 @@ staged_config=""
 if [[ -z "$source_dir" ]]; then
   staged_config="$temporary_root/source"
   must "Fetching Code" git clone --quiet --depth 1 --branch "$repo_ref" "$repo_url" "$staged_config"
+  # A tag clone (such as Homebrew's --ref vX.Y.Z) leaves a detached HEAD.
+  # Attach a local main branch at that exact pinned commit and point it at
+  # origin/main so `nvim-update` works straight out of the box.
+  if ! git -C "$staged_config" symbolic-ref --quiet HEAD >/dev/null 2>&1; then
+    git -C "$staged_config" checkout --quiet -B main
+    git -C "$staged_config" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+    git -C "$staged_config" config branch.main.remote origin
+    git -C "$staged_config" config branch.main.merge refs/heads/main
+  fi
   source_dir="$staged_config"
 fi
 version="$(tr -d '[:space:]' <"$source_dir/VERSION" 2>/dev/null || true)"

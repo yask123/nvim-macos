@@ -34,8 +34,18 @@ function M.apply()
   for _, color in ipairs({ "Azure", "Blue", "Cyan", "Green", "Grey", "Orange", "Purple", "Red", "Yellow" }) do
     vim.api.nvim_set_hl(0, "MiniIcons" .. color, icon)
   end
-  if vim.g.colors_name == "phosphor" then
-    return -- Dojo's own theme sets the rest by hand
+  -- Problems are pointed out, not shouted: a muted dot in the gutter and a
+  -- soft wavy line under the code, in the theme's own red, toned down.
+  for _, kind in ipairs({ "Error", "Warn", "Info", "Hint" }) do
+    local color = get("Diagnostic" .. kind, "fg")
+    if color then
+      vim.api.nvim_set_hl(0, "DiagnosticSign" .. kind, { fg = blend(color, bg, 0.75) })
+      vim.api.nvim_set_hl(0, "DiagnosticUnderline" .. kind, { sp = blend(color, bg, 0.6), undercurl = true })
+    end
+  end
+  local own = { phosphor = true, ["phosphor-paper"] = true, ember = true }
+  if own[vim.g.colors_name] then
+    return -- Dojo's own themes set the rest by hand
   end
   local accent = get("Function", "fg") or get("Special", "fg") or fg
   local warm = get("DiagnosticWarn", "fg") or get("String", "fg") or fg

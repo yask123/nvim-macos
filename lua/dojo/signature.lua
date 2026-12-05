@@ -537,7 +537,8 @@ end
 -- Three steps of quiet in the theme's own text colour, and its accent for
 -- the argument you are on. Phosphor sets these by hand.
 function M.highlights()
-  if vim.g.colors_name == "phosphor" then
+  local own = { phosphor = true, ["phosphor-paper"] = true, ember = true }
+  if own[vim.g.colors_name] then
     return
   end
   local function get(group, attr)

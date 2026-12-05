@@ -33,6 +33,7 @@ return {
           { mac = "⌘⌥O", keys = { "<D-M-o>", "<M-D-o>" }, mode = NIV, run = A.recent_projects, desc = "Recent projects", vim = "", tip = "Every folder you've opened, newest first. Enter flips back to the one before." },
           { mac = "⌘E", keys = { "<D-e>" }, mode = NIV, run = A.recent_files, desc = "Recent files", vim = "Space f r" },
           { mac = "⌘B", keys = { "<D-b>" }, mode = NIV, run = A.toggle_explorer, desc = "Show / hide the file tree", vim = "Space e" },
+          { mac = "⌘⇧E", keys = { "<D-E>", "<D-S-e>" }, mode = NIV, run = A.focus_explorer, desc = "Focus file tree", vim = "Space e" },
           { mac = "⌘T  ⌘J", keys = { "<D-t>", "<D-j>", "<C-`>" }, mode = { "n", "i", "t" }, run = A.toggle_terminal, desc = "Terminal: show / hide the bottom panel", vim = "Ctrl-/", tip = "A real shell in the project folder. Esc Esc leaves typing mode; ⌃` works too." },
           { mac = "⌘R", keys = { "<D-r>", "<F5>" }, mode = NIV, run = A.run_file, desc = "Save & run this file", vim = "Space r r", tip = "Output opens below; type into it if the program asks for input. q or ⌘J closes it." },
           { mac = "⌘N", keys = { "<D-n>" }, mode = NIV, run = A.new_file, desc = "New file", vim = ":enew", tip = "An empty page, ready to type in. ⌘S asks where to keep it." },
@@ -40,6 +41,7 @@ return {
           { mac = "⌘⇧S", keys = { "<D-S>", "<D-S-s>" }, mode = NIV, run = A.save_as, desc = "Save as…", vim = ":saveas" },
           { mac = "⌘⌥S", keys = { "<D-M-s>", "<M-D-s>" }, mode = NIV, run = A.save_all, desc = "Save all", vim = ":wa" },
           { mac = "⌘W", keys = { "<D-w>" }, mode = NIV, run = A.close_file, desc = "Close file", vim = "Space b d" },
+          { mac = "⌘K ⌘W", keys = { "<D-k><D-w>" }, mode = NIV, run = A.close_all_files, desc = "Close all files", vim = "Space b o" },
           { mac = "⌘⇧T", keys = { "<D-T>", "<D-S-t>" }, mode = NIV, run = A.reopen_closed, desc = "Reopen closed file", vim = "Space f r" },
           { mac = "⌘⇧N", desc = "New window (another project side by side)", vim = "" },
           { mac = "⌘,", keys = { "<D-,>" }, mode = NIV, run = A.settings, desc = "Settings", vim = "", tip = "Theme, text size, sounds and dimming; the config files are one row down." },
@@ -48,10 +50,10 @@ return {
       {
         title = "Find",
         items = {
-          { mac = "⌘F", keys = { "<D-f>" }, mode = NIV, run = A.find_in_file, desc = "Find in file (type, then ↩)", vim = "/text", tip = "This is Vim's / search. ⌘G / ⌘⇧G (or n / N) hop between matches." },
+          { mac = "⌘F", keys = { "<D-f>" }, mode = NIV, run = A.find_in_file, desc = "Find in file (live bar)", vim = "/text", tip = "Live match count, case/word/regex toggles, ⇥ opens Replace. ⌘G / ⌘⇧G hop between matches." },
           { mac = "⌘G  ⌘⇧G", keys = { "<D-g>" }, map = { n = "n", i = "<C-o>n" }, desc = "Next / previous match", vim = "n · N" },
           { keys = { "<D-G>", "<D-S-g>" }, map = { n = "N", i = "<C-o>N" }, desc = "Previous match", hidden = true },
-          { mac = "⌘⌥F", keys = { "<D-M-f>", "<M-D-f>" }, mode = NIV, run = A.replace_in_file, desc = "Replace in file", vim = ":%s/old/new/g", tip = "Prefills a :substitute for the word under the cursor. Add c at the end to confirm each." },
+          { mac = "⌘⌥F", keys = { "<D-M-f>", "<M-D-f>" }, mode = NIV, run = A.replace_in_file, desc = "Find & replace in file", vim = ":%s/old/new/g", tip = "↩ replaces this match and moves on; ⌘↩ replaces all in one undoable edit." },
           { mac = "⌘⇧F", keys = { "<D-F>", "<D-S-f>" }, mode = NIV, run = A.find_in_project, desc = "Find in project", vim = "Space /" },
           { mac = "⌘⇧H", keys = { "<D-H>", "<D-S-h>" }, mode = NIV, run = A.replace_in_project, desc = "Replace in project", vim = "Space s r" },
         },
@@ -101,9 +103,10 @@ return {
       {
         items = {
           { mac = "⌘/", keys = { "<D-/>" }, map = { n = "gcc", x = "gc", i = "<C-o>gcc" }, remap = true, desc = "Toggle comment", vim = "gcc · gc" },
-          { mac = "⌘D", keys = { "<D-d>" }, mode = { "n", "x" }, run = A.add_next_occurrence, desc = "Select word, then its next occurrence", vim = "Ctrl-n", tip = "Press again for each further one, then type: every copy changes. Esc Esc lets go." },
+          { mac = "⌘D", keys = { "<D-d>" }, mode = { "n", "x" }, run = A.add_next_occurrence, desc = "Select word, then its next occurrence", vim = "Ctrl-n", tip = "Press again for each further one, then type: every copy changes. ⌘U undoes the last cursor; Esc Esc lets go." },
+          { mac = "⌘K ⌘D", keys = { "<D-k><D-d>" }, mode = { "n", "x" }, run = A.skip_next_occurrence, desc = "Skip occurrence, select next", vim = "", tip = "Passes over the current ⌘D match and moves to the next one." },
           { mac = "⌘⇧L", keys = { "<D-L>", "<D-S-l>" }, mode = { "n", "x" }, run = A.select_all_occurrences, desc = "Select all occurrences", vim = ":%s/old/new/g" },
-          { mac = "⌘⌥↑  ⌘⌥↓", desc = "Add a cursor above / below (⌥-click adds one)", vim = "" },
+          { mac = "⌘⌥↑  ⌘⌥↓", desc = "Add a cursor above / below (⌥-click adds one; ⌘U removes last)", vim = "" },
           { mac = "⌘L", keys = { "<D-l>" }, mode = NIV, run = A.select_line, desc = "Select line (again: the next one too)", vim = "V" },
           { mac = "⌥↑  ⌥↓", keys = { "<M-Up>" }, map = { n = "<cmd>m .-2<cr>==", i = "<Esc><cmd>m .-2<cr>==gi", x = ":m '<-2<cr>gv=gv" }, desc = "Move line up / down", vim = "Alt-k · Alt-j" },
           { keys = { "<M-Down>" }, map = { n = "<cmd>m .+1<cr>==", i = "<Esc><cmd>m .+1<cr>==gi", x = ":m '>+1<cr>gv=gv" }, desc = "Move line down", hidden = true },
@@ -132,14 +135,16 @@ return {
       {
         items = {
           -- macOS text navigation, mapped so it also works outside insert mode.
-          { keys = { "<D-Left>" }, map = { n = "^", i = "<C-o>^", x = "^" }, desc = "Line start", hidden = true },
+          { keys = { "<D-Left>" }, map = { n = A.mac_home, i = A.mac_home, x = A.mac_home }, desc = "Line start (smart)", hidden = true },
           { keys = { "<D-Right>" }, map = { n = "$", i = "<End>", x = "$" }, desc = "Line end", hidden = true },
           { keys = { "<D-Up>" }, map = { n = "gg", i = "<C-Home>", x = "gg" }, desc = "File top", hidden = true },
           { keys = { "<D-Down>" }, map = { n = "G", i = "<C-End>", x = "G" }, desc = "File bottom", hidden = true },
           { keys = { "<M-Left>" }, map = { n = "b", i = "<C-Left>", x = "b" }, desc = "Word left", hidden = true },
           { keys = { "<M-Right>" }, map = { n = "w", i = "<C-Right>", x = "w" }, desc = "Word right", hidden = true },
-          { keys = { "<M-BS>" }, map = { i = "<C-w>" }, desc = "Delete word", hidden = true },
-          { keys = { "<D-BS>" }, map = { i = "<C-u>" }, desc = "Delete to line start", hidden = true },
+          { keys = { "<M-BS>" }, map = { i = "<C-g>u<C-w>" }, desc = "Delete word", hidden = true },
+          { keys = { "<D-BS>" }, map = { i = "<C-g>u<C-u>" }, desc = "Delete to line start", hidden = true },
+          { keys = { "<M-Del>" }, map = { i = "<C-g>u<C-o>dw" }, desc = "Delete next word", hidden = true },
+          { keys = { "<D-Del>" }, map = { i = "<C-g>u<C-o>D" }, desc = "Delete to line end", hidden = true },
         },
       },
     },
@@ -179,7 +184,31 @@ return {
           { keys = { "<D-->" }, mode = { "n", "i", "t" }, run = A.zoom_out, desc = "Smaller text", hidden = true },
           { keys = { "<D-0>" }, mode = { "n", "i", "t" }, run = A.zoom_reset, desc = "Reset text size", hidden = true },
           { mac = "⌘K M", keys = { "<D-k>m" }, mode = NI, run = A.toggle_sound, desc = "Typing sounds on / off", vim = "Space u M" },
+          { mac = "⌘K H", keys = { "<D-k>h" }, mode = NI, run = A.toggle_hints, desc = "Vim hints in status bar on / off", vim = "" },
           { mac = "⌃⌘F", desc = "Full screen", vim = "" },
+        },
+      },
+    },
+  },
+  {
+    name = "Learn",
+    sections = {
+      {
+        items = {
+          { mac = "⌘K ⌘L", keys = { "<D-k><D-l>" }, mode = NIV, run = A.learn, desc = "Learn something, step by step", vim = ":Learn topic", tip = "Say what you want to learn; a short path is planned and each step opens as a short page: an idea, a figure, a tiny example, your turn. ⌘P then ? works too." },
+          { mac = "⌘K ⌘V", keys = { "<D-k><D-v>" }, mode = NIV, run = A.vim_craft, desc = "Practice Vim (interactive drills)", vim = ":VimCraft", tip = "25 short hands-on Vim drills inside real code buffers — instant feedback, zero pressure, offline." },
+          { mac = "⌘I", keys = { "<D-i>" }, mode = NIV, run = A.ask, desc = "Ask about this code (or the selection)", vim = "", tip = "A line or three and a figure. In a lesson the answer opens under the line (Esc puts it away); ↩ alone asks for a hint; “simpler” writes the step again." },
+          { mac = "⇧↩", run = A.next_step, desc = "Next step (in a lesson); say where to go, or ↩", vim = "" },
+          { mac = "⌘R", desc = "Run the step: it checks your turn and says ✓ or what's missing", vim = "Space r r" },
+          { mac = "⌘B", desc = "Show / hide the path (in a lesson)", vim = "Space e" },
+        },
+      },
+      {
+        title = "In a step",
+        items = {
+          { mac = "", vim = "TODO", desc = "Where you type (under \"your turn\")" },
+          { mac = "", vim = "──", desc = "Figures are drawn by Code, in the comments" },
+          { mac = "", vim = "~/Learn", desc = "Every course is a folder of files you keep" },
         },
       },
     },

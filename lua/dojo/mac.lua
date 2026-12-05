@@ -377,6 +377,47 @@ function M.paste()
   keys('<C-g>"_c<C-r><C-o>+')
 end
 
+--- ⌘← : jump to first non-blank character, then column 0 (and toggle back),
+--- matching VS Code, Zed, and Sublime Text in Normal, Insert, and Visual modes.
+function M.home()
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  local line = vim.api.nvim_get_current_line()
+  local indent = #(line:match("^%s*") or "")
+  local col = cursor[2] == indent and 0 or indent
+  vim.api.nvim_win_set_cursor(0, { cursor[1], col })
+end
+
+--- Tab / Shift+Tab while text is selected: indent or outdent lines and keep the
+--- selection, like VS Code, Zed, and Sublime Text. A partial single-line Mac
+--- selection still lets Tab type a tab character.
+function M.indent(direction)
+  local m = mode()
+  local in_select = m:match("^[sS\19]") ~= nil
+  if not in_select then
+    keys(direction > 0 and ">gv" or "<gv")
+    return
+  end
+  if direction < 0 or m == "S" then
+    keys(direction > 0 and "<C-g>>gv<C-g>" or "<C-g><gv<C-g>")
+    return
+  end
+  local a, b = carets()
+  if a[1] ~= b[1] then
+    keys("<C-g>>gv<C-g>")
+    return
+  end
+  -- Single-line Select mode: indent if the whole non-blank text is selected.
+  local line = vim.api.nvim_buf_get_lines(0, a[1] - 1, a[1], false)[1] or ""
+  local indent = #(line:match("^%s*") or "")
+  local low, high = math.min(a[2], b[2]), math.max(a[2], b[2])
+  if low <= indent and high >= #line and #line > 0 then
+    keys("<C-g>>gv<C-g>")
+  else
+    from_insert = false
+    keys('<C-g>"_c<Tab>')
+  end
+end
+
 function M.in_select()
   return mode():match("^[sS\19]") ~= nil
 end
@@ -423,12 +464,26 @@ local plain = {
 -- and is dropped.
 local swallow_ns = vim.api.nvim_create_namespace("dojo_swallow")
 
-function M.unbound_chord(key, typed)
+-- The mode letter mapcheck() wants for the mode Neovim is in.
+local map_mode =
+  { n = "n", v = "x", V = "x", ["\22"] = "x", s = "s", S = "s", ["\19"] = "s", i = "i", R = "i", c = "c", t = "t" }
+
+function M.unbound_chord(key, typed, mode)
   if key == "" or key ~= typed or key:byte(1) ~= 0x80 then
     return false -- produced by a mapping, or not a special key at all
   end
   local name = vim.fn.keytrans(key)
-  return name:match("^<%a?%-?%a?%-?%a?%-?D%-[^>]+>$") ~= nil and not name:find("Mouse") and not name:find("ScrollWheel")
+  if not name:match("^<%a?%-?%a?%-?%a?%-?D%-[^>]+>$") or name:find("Mouse") or name:find("ScrollWheel") then
+    return false
+  end
+  -- A chord something is bound to, or that starts one (⌘K, waiting for the
+  -- second key of ⌘K ⌘S), is not ours to drop.
+  mode = mode or vim.api.nvim_get_mode().mode
+  if mode:sub(1, 2) == "no" then
+    return false -- waiting for a motion: leave it to Vim
+  end
+  local letter = map_mode[mode:sub(1, 1)] or "n"
+  return vim.fn.mapcheck(name, letter) == ""
 end
 
 function M.swallow_unbound()
@@ -491,6 +546,12 @@ function M.setup()
   end
   set("s", "<BS>", M.delete, { desc = "Delete the selection", silent = true })
   set("s", "<Del>", M.delete, { desc = "Delete the selection", silent = true })
+  set({ "s", "x" }, "<Tab>", function()
+    M.indent(1)
+  end, { desc = "Indent selection", silent = true })
+  set({ "s", "x" }, "<S-Tab>", function()
+    M.indent(-1)
+  end, { desc = "Outdent selection", silent = true })
 
   local group = vim.api.nvim_create_augroup("DojoMacSelect", { clear = true })
   vim.api.nvim_create_autocmd("ModeChanged", {

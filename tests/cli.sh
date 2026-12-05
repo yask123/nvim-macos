@@ -42,7 +42,7 @@ for _ in $(seq 1 100); do
   sleep 0.1
 done
 [[ -S "$socket" ]] || fail "the editor did not start"
-ask() { nvim --server "$socket" --remote-expr "$1"; }
+ask() { nvim --headless --server "$socket" --remote-expr "$1" 2>&1; }
 ask "execute('doautocmd User VeryLazy')" >/dev/null
 sleep 0.5
 

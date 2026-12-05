@@ -41,11 +41,12 @@ function M.setup()
 
   -- Follow macOS light/dark for the window chrome; 'background' follows it automatically.
   g.neovide_theme = "auto"
-  -- Phosphor is dark-only: keep the window chrome dark with it.
+  -- Pinned built-in themes keep their matching window chrome (dark or light).
+  local fixed_chrome = { phosphor = "dark", ember = "dark", ["phosphor-paper"] = "light" }
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = vim.api.nvim_create_augroup("DojoChrome", { clear = true }),
     callback = function()
-      g.neovide_theme = vim.g.colors_name == "phosphor" and "dark" or "auto"
+      g.neovide_theme = fixed_chrome[vim.g.colors_name] or "auto"
     end,
   })
   g.neovide_opacity = 1.0
